@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en" data-visualize-standalone>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Law Quiz</title>
+<style>:root {
+  color-scheme: light dark;
+  background-color: transparent !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --main-surface-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: light-dark(rgb(26 28 31), rgb(255 255 255));
+  --card: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --card-foreground: var(--foreground);
+  --popover: light-dark(rgb(255 255 255), rgb(45 45 45));
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(rgb(51 156 255), rgb(131 195 255));
+  --primary-foreground: light-dark(rgb(255 255 255), rgb(13 13 13));
+  --secondary: light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%));
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: light-dark(
+    rgb(26 28 31 / 49.4%),
+    rgb(255 255 255 / 49.8%)
+  );
+  --accent: light-dark(rgb(229 242 255), rgb(13 39 63));
+  --accent-foreground: var(--primary);
+  --destructive: light-dark(rgb(226 85 7), rgb(255 133 73));
+  --border: light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%));
+  --input: light-dark(
+    rgb(26 28 31 / 11.8%),
+    color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+  );
+  --ring: light-dark(rgb(51 156 255), rgb(131 195 255 / 76%));
+  --font-size-base: 14px;
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, "Segoe UI", sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --radius: 10px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+  --color-background-primary: var(--background);
+  --color-text-primary: var(--foreground);
+  --color-border-secondary: var(--border);
+}
+
+:root[data-visualize-standalone] {
+  background-color: var(--background) !important;
+}
+
+/* Generic mobile code-block hosts provide light/dark mode but no series palette.
+   AppBlock hosts set all six variables themselves. */
+:root:not([data-app-block-surface]) {
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(#f3883b, #f59a56);
+  --viz-series-3: light-dark(#5dc977, #74d58b);
+  --viz-series-4: light-dark(#eb77b1, #f08fc0);
+  --viz-series-5: light-dark(#9b79ec, #aa91ef);
+  --viz-series-6: light-dark(#3ab9b1, #5acbc2);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html > body {
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+:root:not([data-app-block-surface]) > body {
+  padding: 12px;
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: pointer;
+  font-weight: var(--viz-font-weight-medium);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+#widget > :not(.card) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-legend,
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls > .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls > .form-label > :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn {
+  appearance: button;
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+a.btn {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: padding-box;
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: "";
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type="radio"] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type="radio"]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: "";
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    .is-selected
+  ) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget > svg {
+  width: 100%;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+</style>
+</head>
+<body>
+<div id="law-quiz" dir="rtl">
+<style>
+#law-quiz{font-family:"Noto Kufi Arabic",Tahoma,Arial,sans-serif;color:var(--foreground);max-width:860px;margin:auto;padding:18px}#law-quiz *{box-sizing:border-box}.q-shell{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:18px;padding:24px}.hidden{display:none!important}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:var(--muted-foreground)}.bar{height:8px;background:var(--muted);border-radius:99px;overflow:hidden;margin:16px 0}.bar span{display:block;height:100%;background:var(--primary);transition:width .2s}.choices{display:grid;gap:10px;margin:20px 0}.choice{width:100%;text-align:right;background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;font:inherit}.choice:hover{background:var(--accent);color:var(--accent-foreground)}.choice.selected{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}button.primary{background:var(--primary);color:var(--primary-foreground);border:0;border-radius:11px;padding:12px 20px;font:inherit;cursor:pointer}button.secondary,select,input{background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:11px;padding:12px;font:inherit}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.center{text-align:center}.login{max-width:460px;margin:50px auto}.login input{width:100%;margin:16px 0;text-align:center}.error{color:var(--destructive);min-height:24px}.score{font-size:2.5rem;font-weight:500;margin:10px}.review{margin-top:18px}.review-item{border-top:1px solid var(--border);padding:18px 0}.correct{color:var(--foreground);font-weight:500}.wrong{color:var(--destructive)}@media(max-width:520px){#law-quiz{padding:8px}.q-shell{padding:16px}.actions button{flex:1}}
+</style>
+<section id="setup" class="q-shell center"><h1>اختبار نظرية المشروعية وأسباب التبرير</h1><p class="muted">بنك من 92 سؤالًا مع ترتيب عشوائي في كل محاولة</p><label>عدد الأسئلة <select id="count"><option value="20">20 سؤالًا</option><option value="40">40 سؤالًا</option><option value="92">جميع الأسئلة</option></select></label><p><button id="start" class="primary">ابدأ الاختبار</button></p></section>
+<section id="exam" class="q-shell hidden"><div class="top"><strong id="position"></strong><span id="answered" class="muted"></span></div><div class="bar"><span id="progress"></span></div><h2 id="question"></h2><div id="choices" class="choices"></div><div class="actions"><button id="prev" class="secondary">السابق</button><button id="next" class="primary">التالي</button></div></section>
+<section id="result" class="q-shell hidden center"><h1>النتيجة</h1><div id="score" class="score"></div><p id="grade"></p><div class="actions"><button id="retry" class="primary">محاولة جديدة</button><button id="toggle-review" class="secondary">عرض التصحيح والأسباب</button></div><div id="review" class="review hidden" style="text-align:right"></div></section>
+</div>
+<script>
+(()=>{const all=[{"q":"يقصد بأسباب التبرير أنها حالات:","opts":["تمنع توقيع العقوبة مع بقاء الجريمة","تجعل الفعل مشروعًا رغم ظهوره في صورة جريمة","تخفف العقوبة فقط","تمنع المسؤولية المدنية دون الجزائية"],"answer":1,"reason":"لأن سبب التبرير يمحو الصفة الجرمية عن الفعل، فيصبح الفعل مشروعًا ولا يعد جريمة أصلًا."},{"q":"توصف أسباب التبرير بأنها موضوعية لأنها:","opts":["تتصل بشخص الفاعل","تتصل بظروف المجني عليه","تتصل بالفعل ذاته","لا يستفيد منها إلا الفاعل الأصلي"],"answer":2,"reason":"لأنها تتعلق بمشروعية الفعل نفسه، ولذلك يستفيد منها جميع المساهمين فيه."},{"q":"أي الآتي لا يعد من أسباب التبرير الواردة في الدرس؟","opts":["ممارسة الحق","أداء الواجب","صغر السن","الدفاع الشرعي"],"answer":2,"reason":"صغر السن من موانع المسؤولية، وليس من أسباب تبرير الفعل."},{"q":"يختلف مانع المسؤولية عن سبب التبرير في أن مانع المسؤولية:","opts":["يجعل الفعل مشروعًا","يبقي الفعل جريمة ويرفع المسؤولية عن شخص معين","يستفيد منه جميع المساهمين","يمنع المسؤولية المدنية دائمًا"],"answer":1,"reason":"مانع المسؤولية شخصي؛ فلا يمحو الجريمة، وإنما يمنع مساءلة من توافر فيه."},{"q":"العذر المُحل:","opts":["يمحو الصفة الجرمية","يرفع المسؤولية الجزائية","يبقي الجريمة والمسؤولية ويعفي من العقوبة","يمنع التعويض المدني"],"answer":2,"reason":"العذر المحل لا يزيل الجريمة أو المسؤولية، وإنما يترتب عليه الإعفاء من العقوبة."},{"q":"أي الآثار التالية يترتب غالبًا على سبب التبرير؟","opts":["بقاء المسؤولية المدنية","جواز فرض تدبير احترازي","عدم قيام المسؤولية المدنية لأن الفعل مشروع","اقتصار أثره على الفاعل الأصلي"],"answer":2,"reason":"الأصل أن الفعل المشروع لا يرتب مسؤولية مدنية، كما لا تفرض بسببه عقوبة أو تدابير احترازية."},{"q":"ممارسة الحق تكون سببًا للتبرير إذا:","opts":["استُعمل الحق لتحقيق أي غاية","كان الحق مصدره القانون المكتوب فقط","وُجد الحق ولم يُساء استعماله","رضي المجني عليه باستعماله"],"answer":2,"reason":"يشترط وجود حق مقرر، وأن يمارس دون تجاوز حدوده أو إساءة استعماله."},{"q":"أي الآتي يمكن أن يكون مصدرًا للحق؟","opts":["القانون فقط","القانون والشريعة فقط","العرف وحده","القانون والشريعة والعرف وقواعد العدالة ومبادئ القانون الطبيعي"],"answer":3,"reason":"مصادر الحق لا تقتصر على القوانين والأنظمة، بل تشمل جميع المصادر المعتبرة الواردة في الدرس."},{"q":"أي الحالات الآتية تمثل إساءة لاستعمال الحق؟","opts":["رفع دعوى للمطالبة بحق ثابت","نقد موظف نقدًا مشروعًا","استعمال حق التقاضي بقصد الإضرار بالخصم","تعبير عضو البرلمان في حدود حقه"],"answer":2,"reason":"استعمال الحق بقصد الإضرار أو الانتقام أو التشهير يخرجه عن نطاق التبرير."},{"q":"الدفاع الشرعي هو:","opts":["عقوبة يوقعها المعتدى عليه على المعتدي","حق في دفع اعتداء غير محق وحال","وسيلة لتعويض الضرر السابق","صورة من صور الانتقام الخاص"],"answer":1,"reason":"غايته إيقاف العدوان لا الانتقام أو التأديب أو معاقبة المعتدي."},{"q":"يتكون الدفاع الشرعي من ركنين هما:","opts":["الخطأ والضرر","الاعتداء والدفاع","القصد والنتيجة","الضرورة والإكراه"],"answer":1,"reason":"يلزم وجود اعتداء أو خطر اعتداء، يقابله فعل دفاع."},{"q":"يكون الاعتداء غير محق حتى لو صدر عن:","opts":["شخص مسؤول جزائيًا فقط","شخص غير مسؤول جزائيًا","موظف عام فقط","شخص مجهول الهوية فقط"],"answer":1,"reason":"العبرة بعدم مشروعية الاعتداء، لا بأهلية المعتدي للمسؤولية الجزائية."},{"q":"الأصل في مقاومة الموظف العام حسن النية أثناء تنفيذ القانون هو:","opts":["جواز المقاومة مطلقًا","عدم جواز المقاومة ولو شاب تصرفه عيب","جواز قتله إذا أخطأ","اعتبار مقاومته حالة ضرورة دائمًا"],"answer":1,"reason":"منع المقاومة يهدف إلى المحافظة على انتظام السلطة العامة."},{"q":"في أي الحالات الآتية يجوز الدفاع ضد الموظف العام؟","opts":["إذا كان حسن النية ونفذ القانون داخل اختصاصه","إذا شاب عمله عيب شكلي لا يهدد النفس","إذا عمل خارج اختصاصه، أو كان سيئ النية عالمًا بعدم مشروعية عمله، أو هدد عمله المعيب النفس بضرر جسيم","كلما كان تصرفه قابلًا للطعن الإداري"],"answer":2,"reason":"الأصل عدم مقاومة الموظف العام حسن النية، ويستثنى من ذلك خروجه عن اختصاصه، أو سوء نيته وعلمه بعدم المشروعية، أو تهديد عمله المعيب النفس بضرر جسيم."},{"q":"إذا استخدم مالك الحيوان حيوانه وسيلة للاعتداء، فإن دفع خطره يعد:","opts":["أداءً للواجب","حالة ضرورة","دفاعًا شرعيًا","استعمالًا للحق"],"answer":2,"reason":"الخطر هنا يرجع إلى فعل إنساني غير محق يتمثل في استخدام الحيوان وسيلة للاعتداء."},{"q":"إذا هاجم حيوان طليق بلا صاحب شخصًا، فإن دفع خطره يخضع لـ:","opts":["الدفاع الشرعي","حالة الضرورة","ممارسة الحق","رضاء المجني عليه"],"answer":1,"reason":"مصدر الخطر ليس اعتداءً إنسانيًا غير محق، وإنما خطر صادر عن حيوان."},{"q":"لا يجوز الدفاع الشرعي ضد الطبيب الذي:","opts":["يجري عملًا طبيًا مشروعًا","يتعمد الإضرار بالمريض","يعمل دون ترخيص","يجري تجربة غير علاجية"],"answer":0,"reason":"العمل الطبي المشروع يستفيد من سبب تبرير، فلا يعد اعتداءً غير محق."},{"q":"المقصود بشرط أن يكون الاعتداء غير مثار هو:","opts":["ألا يكون المعتدي غاضبًا","ألا يكون المدافع قد تسبب في إثارة الاعتداء","ألا يكون الاعتداء مفاجئًا","ألا يقع الاعتداء ليلًا"],"answer":1,"reason":"من أثار الاعتداء بفعله أو قوله لا يستفيد غالبًا من الدفاع وفق هذا الشرط."},{"q":"الأصل في الدفاع ضد الدفاع الشرعي هو:","opts":["جوازه مطلقًا","عدم جوازه","جوازه إذا كان المعتدي أقوى","جوازه إذا وقع الدفاع ليلًا"],"answer":1,"reason":"فعل المدافع مشروع، فلا يجوز للمعتدي الأول مواجهته بدفاع شرعي."},{"q":"يجوز الدفاع ضد المدافع إذا:","opts":["استعمل أي وسيلة دفاع","تجاوز عمدًا حدود الدفاع بقصد الانتقام","أحدث ضررًا بالمعتدي ولو كان لازمًا","لجأ إلى السلطات العامة"],"answer":1,"reason":"التجاوز العمدي للانتقام أو التأديب يتحول إلى اعتداء غير محق."},{"q":"يمتد الدفاع الشرعي إلى حماية:","opts":["حياة المدافع فقط","النفس دون المال","نفس المدافع وماله فقط","النفس والمال للمدافع وللغير"],"answer":3,"reason":"يجوز الدفاع عن النفس والمال، سواء تعلق الحق بالمدافع أو بغيره، بما في ذلك الشخص الاعتباري."},{"q":"يشمل الاعتداء على النفس في نطاق الدفاع الشرعي:","opts":["الحياة فقط","الحياة والسلامة الجسدية دون الحرية","الحياة والسلامة والحرية والعرض والشرف","الأموال فقط"],"answer":2,"reason":"مدلول النفس واسع ويشمل هذه الحقوق الشخصية."},{"q":"الخطر الحال هو الخطر:","opts":["السابق والمنتهي","المستقبلي البعيد","الوشيك أو المستمر أو الفوري","المحتمل دون أي قرائن"],"answer":2,"reason":"يلزم أن يكون العدوان وشيك الوقوع أو بدأ ولم ينتهِ بعد."},{"q":"الاعتداء الذي انتهى بالفعل:","opts":["يبرر الدفاع الشرعي","يبرر الانتقام المتناسب","لا يبرر الدفاع لأن الرد يصبح انتقامًا","يبرر الدفاع إذا كان الاعتداء جسيمًا"],"answer":2,"reason":"الدفاع يهدف إلى منع الخطر أو إيقافه، لا معاقبة المعتدي بعد انتهائه."},{"q":"الأصل في خطر الاعتداء المبرر للدفاع الشرعي أن يكون:","opts":["وهميًا","حقيقيًا","مستقبليًا","صادرًا عن حيوان"],"answer":1,"reason":"الأصل أن يكون الخطر قائمًا فعلًا في الواقع."},{"q":"وفقًا للفقه والقضاء السوريين، يعتد بالخطر الوهمي إذا:","opts":["كان الوهم ناتجًا عن خوف شخصي مجرد","استند إلى أسباب معقولة وظروف موضوعية وفعل إيجابي","كان المدافع سريع الغضب","لم يصدر من المعتدي أي تصرف"],"answer":1,"reason":"لا يكفي الوهم المجرد، بل يجب أن تسنده ظروف موضوعية معقولة."},{"q":"إذا انعدم الأساس المعقول للخطر الوهمي، فقد يسأل المدافع عن:","opts":["جريمة مقصودة دائمًا","جريمة غير مقصودة عند توافر الخطأ","جريمة سياسية","شروع مستحيل"],"answer":1,"reason":"قد يعد الوهم غير المعقول غلطًا ماديًا ناشئًا عن الإهمال أو عدم الاحتراز."},{"q":"حمل السلاح في ظروف مريبة وقريبة من العدوان:","opts":["لا يبرر الدفاع قبل وقوع الضربة الأولى مطلقًا","قد يشكل خطرًا وشيكًا يبرر الدفاع","يعد خطرًا منتهيًا","يعد عذرًا محلًا"],"answer":1,"reason":"لا يشترط تلقي الضربة الأولى، وقد تكفي الأعمال التحضيرية إذا دلّت على قرب العدوان."},{"q":"يكون الدفاع لازمًا عندما:","opts":["توجد وسيلة أخف ومعقولة لدفع الاعتداء","لا توجد وسيلة أخرى معقولة لدفع الخطر","يريد المدافع تأديب المعتدي","يكون الاعتداء على المال فقط"],"answer":1,"reason":"شرط اللزوم يمنع استعمال القوة إذا أمكن دفع الخطر بطريقة معقولة وأخف."},{"q":"حكم الهرب في الدفاع الشرعي بحسب الدرس هو:","opts":["يجب الهرب في جميع الحالات","لا يجب الهرب في أي حالة","لا يلزم إذا كان مشينًا، ويلزم إذا كان غير مشين","يلزم إذا كان المعتدي بالغًا فقط"],"answer":2,"reason":"يوازن الحكم بين إمكانية تجنب الخطر والمحافظة على كرامة المعتدى عليه."},{"q":"معيار التناسب في الدفاع الشرعي هو:","opts":["التطابق الحسابي بين الاعتداء والدفاع","عدم وقوع أي ضرر بالمعتدي","سلوك الرجل المعتاد في الظروف الموضوعية والشخصية نفسها","تقدير المدافع الشخصي وحده"],"answer":2,"reason":"يراعى ما كان سيفعله الشخص المعتاد مع مراعاة سن المدافع وجنسه وقوته وظروفه وخوفه والوسيلة المتاحة."},{"q":"القرينة المقررة لقيام الدفاع الشرعي في حالات معينة هي:","opts":["قرينة قاطعة لا تقبل العكس","قرينة بسيطة تقبل إثبات العكس","قرينة قضائية غير قانونية","افتراض خاص بالمسؤولية المدنية"],"answer":1,"reason":"يجوز للخصم إثبات عدم توافر حالة الدفاع رغم قيام الحالة المفترضة قانونًا."},{"q":"تقوم قرينة الدفاع الشرعي في حالة:","opts":["السرقة الخفية دون عنف","السرقة أو النهب باستعمال العنف","أي خلاف على الملكية","التهديد المستقبلي"],"answer":1,"reason":"نص الدرس على السرقة أو النهب المقترن باستعمال العنف."},{"q":"تقوم قرينة الدفاع الشرعي أيضًا عند دفع شخص:","opts":["دخل نهارًا إلى متجر مفتوح","حاول ليلًا دخول منزل مأهول بالتسلق أو الكسر","وقف أمام المنزل","دخل منزلًا مهجورًا بإذن مالكه"],"answer":1,"reason":"يشترط الدخول أو محاولة الدخول ليلًا إلى منزل مأهول أو ملحقاته بوسيلة غير مشروعة."},{"q":"إذا وقع الدخول غير المشروع إلى المنزل نهارًا:","opts":["تقوم قرينة الدفاع الشرعي حتمًا","لا تقوم القرينة، وقد يستفيد الفاعل من عذر مخفف","لا تجوز مقاومة الداخل مطلقًا","تقوم قرينة قاطعة"],"answer":1,"reason":"القيد الزمني للقرينة هو وقوع الدخول أو محاولته ليلًا."},{"q":"تزول قرينة الدفاع الشرعي إذا ثبت أن المدافع:","opts":["لم يعرف هوية الداخل","كان يعلم يقينًا أن الداخل لا يقصد الاعتداء","كان موجودًا داخل المنزل","استخدم وسيلة متاحة له"],"answer":1,"reason":"العلم اليقيني بانتفاء غرض الاعتداء يهدم الافتراض القانوني."},{"q":"موقف المحكمة من الدفاع الشرعي هو:","opts":["لا تبحثه إلا إذا تمسك به المتهم","تستظهره من تلقاء نفسها لتعلقه بالنظام العام","لا تبحثه إلا بطلب النيابة","تفترض عدم وجوده دائمًا"],"answer":1,"reason":"الدفاع الشرعي يتعلق بمشروعية الفعل، وهي مسألة من النظام العام."},{"q":"تقدير وقائع الدفاع الشرعي يعد:","opts":["مسألة قانونية فقط","مسألة موضوعية من سلطة قاضي الموضوع","من اختصاص النيابة وحدها","مسألة لا تخضع لأي تقدير"],"answer":1,"reason":"قاضي الموضوع يقدر الوقائع، أما تطبيق شروط الدفاع عليها فهو مسألة قانونية تخضع للرقابة."},{"q":"التجاوز الناتج عن انفعال شديد أعدم الوعي أو الإرادة:","opts":["يعاقب باعتباره جريمة مقصودة","لا يعاقب ويعامل كمانع مسؤولية","يعاقب بعقوبة مخففة فقط","يعد دفاعًا شرعيًا كاملًا"],"answer":1,"reason":"انعدام الوعي أو الإرادة يرفع المسؤولية، لكنه لا يجعل الفعل مشروعًا."},{"q":"التجاوز الناتج عن غضب شديد أنقص الوعي أو الإرادة:","opts":["يؤدي إلى البراءة حتمًا","يرتب المسؤولية مع الاستفادة من عذر مخفف","يعد ممارسة للحق","يؤدي إلى عقوبة الجريمة غير المقصودة دائمًا"],"answer":1,"reason":"نقص الوعي لا يرفع المسؤولية كليًا، وإنما يتيح الاستفادة من عذر الإثارة المخفف."},{"q":"إذا تجاوز المدافع بسبب خطأ غير مقصود في تقدير الاعتداء:","opts":["يسأل عن جريمة غير مقصودة إذا توافرت عناصر الخطأ","يسأل عن جريمة مقصودة دائمًا","لا يسأل مطلقًا","يستفيد من سبب تبرير كامل"],"answer":0,"reason":"المسؤولية تتحدد وفق قواعد الخطأ غير المقصود كالإهمال وعدم الاحتراز."},{"q":"التجاوز العمدي بقصد الانتقام أو التأديب يرتب:","opts":["انتفاء المسؤولية","المسؤولية عن جريمة مقصودة","المسؤولية عن جريمة غير مقصودة","عذرًا محلًا وجوبيًا"],"answer":1,"reason":"قصد الانتقام يحول الفعل إلى اعتداء عمدي، مع بقاء سلطة المحكمة في التخفيف."},{"q":"ما الفرق بين الدفاع الشرعي وحالة الضرورة من حيث مصدر الخطر؟","opts":["مصدر الخطر في كليهما فعل إنساني فقط","مصدر الخطر في الدفاع الشرعي فعل إنساني غير محق، وقد يكون في الضرورة إنسانًا أو حيوانًا أو الطبيعة أو سلطة عامة","مصدر الخطر في الدفاع الشرعي الطبيعة، وفي الضرورة الإنسان","لا يشترط في أي منهما وجود خطر"],"answer":1,"reason":"الدفاع الشرعي يفترض اعتداءً غير محق صادرًا عن إنسان، بينما تتعدد مصادر الخطر في حالة الضرورة."},{"q":"ما الفرق بين الدفاع الشرعي وحالة الضرورة من حيث الشخص الذي يقع عليه الضرر؟","opts":["يقع الضرر في الحالتين على شخص بريء","يقع الضرر في الدفاع الشرعي على المعتدي، وفي الضرورة غالبًا على شخص بريء لا علاقة له بالخطر","يقع الضرر في الحالتين على مصدر الخطر حتمًا","لا يجوز أن يترتب على أي منهما ضرر"],"answer":1,"reason":"يوجَّه الدفاع إلى المعتدي بوصفه مصدر الخطر، بينما قد يضحي المضطر بحق شخص بريء لإنقاذ حق مهدد بخطر جسيم."},{"q":"بحسب المقارنة الواردة في الدرس، حالة الضرورة:","opts":["سبب تبرير موضوعي","تجعل الفعل مشروعًا دائمًا","تمنع المساءلة الجزائية مع بقاء الفعل غير مشروع","تمنع المسؤولية المدنية حتمًا"],"answer":2,"reason":"صنفها الدرس ضمن موانع العقاب أو المسؤولية، ولذلك قد تبقى المسؤولية المدنية."},{"q":"يشترط في خطر حالة الضرورة، بخلاف الدفاع الشرعي، أن يكون:","opts":["صادرًا عن إنسان","جسيمًا","غير مثار","واقعًا على المال فقط"],"answer":1,"reason":"حالة الضرورة لا تقوم إلا لمواجهة خطر جسيم، بينما يجوز رد الاعتداء في الدفاع بحسب جسامته مع مراعاة التناسب."},{"q":"الهرب في حالة الضرورة:","opts":["غير مطلوب مطلقًا","مطلوب إذا أمكن تجنب الخطر به","مطلوب فقط إذا كان مشينًا","ممنوع إذا كان الخطر طبيعيًا"],"answer":1,"reason":"لا تتحقق ضرورة ارتكاب الفعل إذا أمكن التخلص من الخطر بالهرب."},{"q":"أداء الواجب هو:","opts":["تنفيذ رغبة الرئيس ولو كانت غير مشروعة","فعل يقع تنفيذًا لنص قانوني أو أمر مشروع من سلطة مختصة","ممارسة حق اختياري","قبول المجني عليه وقوع الجريمة"],"answer":1,"reason":"يستمد الفعل مشروعيته من تنفيذ حكم القانون أو الأمر المشروع المختص."},{"q":"يستفيد الشخص من تبرير تنفيذ النص القانوني إذا:","opts":["تجاوز حدود النص بحسن نية","التزم بحدود النص القانوني","كان موظفًا عامًا فقط","حصل على رضاء المجني عليه"],"answer":1,"reason":"تجاوز الحدود التي رسمها القانون يخرج الفعل عن نطاق التبرير."},{"q":"أي الحالات التالية تعد مثالًا على أداء الواجب؟","opts":["طبيب يجري تجربة علمية دون علاج","شخص يقبض على مرتكب جريمة مشهودة لتسليمه للسلطة","لاعب يعتدي على خصمه بعد المباراة","شخص يتلف مال غيره انتقامًا"],"answer":1,"reason":"القانون يجيز أو يوجب القبض على مرتكب الجريمة المشهودة لتسليمه للسلطة."},{"q":"يشترط لتبرير تنفيذ أمر السلطة أن يكون الأمر:","opts":["مكتوبًا دائمًا","مشروعًا وصادرًا عن سلطة مختصة","صادرًا عن أي موظف أعلى مرتبة","محققًا لمصلحة المنفذ"],"answer":1,"reason":"لا تكفي صفة الآمر، بل يلزم اختصاصه ومشروعية الأمر."},{"q":"الأمر غير المشروع:","opts":["يبرر التنفيذ في جميع الحالات","لا يبرر التنفيذ غالبًا","يتحول إلى حق للمنفذ","يبرر التنفيذ إذا كان شفهيًا"],"answer":1,"reason":"الاستثناء يكون عندما لا يجيز القانون للمنفذ مناقشة مشروعية الأمر، كما في بعض الأوامر العسكرية."},{"q":"الموظف الذي ينفذ أمرًا غير مشروع معتقدًا، بسبب غلط مادي، أنه أمر مشروع:","opts":["يعاقب دائمًا","قد لا يعاقب إذا كان الأمر داخل اختصاص رؤسائه","يستفيد من ممارسة الحق","يستفيد من رضاء المجني عليه"],"answer":1,"reason":"الغلط المادي المعقول بشأن مشروعية أمر داخل اختصاص الرؤساء قد ينفي العقاب."},{"q":"تختلف إجازة القانون عن ممارسة الحق وأداء الواجب في أنها:","opts":["لا تجعل الفعل مشروعًا","مجرد سماح قانوني بالفعل، لا حق ولا واجب","لا تشمل الأعمال الطبية","مانع مسؤولية شخصي"],"answer":1,"reason":"القانون يسمح بالفعل لأداء وظيفة اجتماعية دون أن يفرضه أو يقرره بوصفه حقًا."},{"q":"تتمثل أبرز صور إجازة القانون في:","opts":["التأديب والتطبيب والألعاب الرياضية","الضرورة والإكراه وصغر السن","العفو والصفح والتقادم","التقاضي والنقد والانتخاب"],"answer":0,"reason":"هذه هي الصور الثلاث التي تناولها الدرس تحت إجازة القانون."},{"q":"التأديب المشروع هو:","opts":["استعمال القوة ضد أي شخص بقصد التربية","استعمال قدر محدود من السلطة التربوية على القاصر","توقيع عقوبة جنائية على القاصر","ضرب القاصر مهما بلغت نتيجته"],"answer":1,"reason":"يجب أن يكون التأديب محدودًا وفي الحدود التي يقرها القانون أو العرف."},{"q":"بحسب الدرس، يجوز التأديب على:","opts":["الأولاد القاصرين دون سن الخامسة عشرة","جميع الأبناء ولو كانوا بالغين","الزوجة والخادم دائمًا","الموظفين من رئيسهم"],"answer":0,"reason":"حدد الدرس محل التأديب المشروع بالأولاد القاصرين دون الخامسة عشرة."},{"q":"ممن يملكون سلطة التأديب بحسب الدرس؟","opts":["الأب وحده","الأب والأم دون غيرهما","الآباء أو الولي أو من يقوم مقامه والمعلمون","أي شخص بالغ من أقارب القاصر"],"answer":2,"reason":"يشترط أن يكون المؤدب ممن قرر لهم القانون أو العرف سلطة تربوية على القاصر."},{"q":"لا يمتد حق التأديب إلى:","opts":["الابن القاصر","التلميذ في نطاق المدرسة","الخادم","المتدرب على الحرفة"],"answer":2,"reason":"نص الدرس صراحة على عدم امتداد التأديب إلى الخادم."},{"q":"ينتفي تبرير التأديب إذا:","opts":["كان الفعل في حدود العرف","لم يترتب عليه أذى","وجد نص خاص يمنع الضرب","صدر من الولي الشرعي"],"answer":2,"reason":"النص الخاص المانع يقيد الإجازة العامة للتأديب."},{"q":"أي النتائج التالية تخرج التأديب عن نطاق المشروعية؟","opts":["توجيه لفظي للقاصر","إحداث كسر أو جرح أو مرض","إجراء تربوي معتاد","حرمان مؤقت من امتياز"],"answer":1,"reason":"يشترط ألا يؤدي التأديب إلى كسر أو جرح أو مرض."},{"q":"الضرب الواقع على الرأس أو الصدر أو البطن:","opts":["يعد مشروعًا إذا كان خفيفًا","يخرج التأديب عن نطاق التبرير","يكون مشروعًا إذا صدر من الأب","لا يخضع للقانون الجزائي"],"answer":1,"reason":"هذه مواضع حساسة لا يجوز أن يقع عليها التأديب البدني."},{"q":"يشترط لمشروعية العمل الطبي أن يكون القائم به:","opts":["ذا خبرة عملية ولو لم يكن مرخصًا","طبيبًا مرخصًا ويعمل في حدود اختصاصه","أي شخص حصل على رضاء المريض","طالب طب تحت أي ظرف"],"answer":1,"reason":"الترخيص والاختصاص من الشروط الأساسية لإجازة التدخل الطبي."},{"q":"يشترط في الغرض من التدخل الطبي أن يكون:","opts":["تحقيق الربح","إجراء تجربة علمية بحتة","العلاج والشفاء","تنفيذ طلب أقارب المريض"],"answer":2,"reason":"القصد العلاجي هو أساس إباحة المساس بجسم المريض."},{"q":"التزام الطبيب في الأصل هو:","opts":["التزام بتحقيق الشفاء","التزام ببذل عناية وفق أصول الفن الطبي","التزام بعدم إجراء العمليات","التزام بنتيجة يحددها المريض"],"answer":1,"reason":"فشل العلاج وحده لا يوجب المسؤولية متى بذل الطبيب العناية الطبية الواجبة."},{"q":"يشترط، كأصل عام، قبل التدخل الطبي:","opts":["موافقة جهة العمل","رضاء المريض أو ممثله الشرعي","موافقة جميع الأقارب","صدور أمر قضائي"],"answer":1,"reason":"الرضاء الطبي شرط لمشروعية المساس بجسم المريض في الحالات العادية."},{"q":"إذا رفض مريض راشد العلاج مع وجود خطر فوري على حياته وتدخل الطبيب لإنقاذه، فإن تبرير فعل الطبيب ـ بحسب الدرس ـ يستند إلى:","opts":["إجازة القانون بوصفها الأصل","حالة الضرورة بوصفها مانع عقاب","ممارسة الحق","رضاء ضمني من أقارب المريض"],"answer":1,"reason":"رفض المريض ينفي الرضاء، ولذلك لا تقوم إجازة القانون، وقد يستفيد الطبيب من حالة الضرورة."},{"q":"يُستغنى عن رضاء المريض عند:","opts":["كل عملية تجميلية","أداء واجب قانوني أو وجود ضرورة ماسة","رغبة الطبيب في التجربة","ارتفاع تكلفة العلاج"],"answer":1,"reason":"من أمثلة ذلك مواجهة الأوبئة أو إنقاذ فاقد الوعي في حادث جسيم."},{"q":"العمليات التجميلية تكون مبررة إذا:","opts":["كانت تجريبية بحتة","كان قصدها علاجيًا عضويًا أو نفسيًا","لم يجرها طبيب مختص","لم يرضَ بها المريض"],"answer":1,"reason":"العلاج لا يقتصر على الجانب العضوي، بل قد يشمل العلاج النفسي أيضًا."},{"q":"تكون الإصابة الرياضية مبررة إذا:","opts":["وقعت في أي لعبة اخترعها اللاعبون","وقعت ضمن لعبة مقررة ومع مراعاة قواعدها","وقعت بعد انتهاء المباراة","قصد اللاعب بها إيذاء خصمه"],"answer":1,"reason":"مشروعية الإصابة مستمدة من إقرار اللعبة والالتزام بقواعدها."},{"q":"من شروط تبرير الإصابة الرياضية:","opts":["أن يدخل اللاعب المصاب اللعبة برضاه","أن تكون الإصابة بسيطة دائمًا","أن تقع دون حضور حكم","أن يكون اللاعبان محترفين"],"answer":0,"reason":"قبول اللاعب الاشتراك يعني قبوله بالمخاطر العادية الملازمة للعبة وفق قواعدها."},{"q":"الإصابة التي تقع بعد انتهاء المباراة بسبب اعتداء أحد اللاعبين:","opts":["تكون مبررة باعتبارها جزءًا من اللعبة","لا تستفيد من التبرير الرياضي","تعد حالة ضرورة","يبررها رضاء اللاعب بالمشاركة"],"answer":1,"reason":"يشترط أن تقع الإصابة أثناء اللعب أو التدريب، لا قبلهما أو بعدهما."},{"q":"إذا خرج اللاعب عمدًا عن قواعد اللعبة بقصد إيذاء خصمه:","opts":["يسأل عن جريمة مقصودة","يسأل عن جريمة غير مقصودة","لا يسأل بسبب رضاء الخصم","يستفيد من أداء الواجب"],"answer":0,"reason":"القصد المتجه إلى الإيذاء مع مخالفة القواعد ينشئ المسؤولية العمدية."},{"q":"إذا خالف اللاعب قواعد اللعبة بسبب الإهمال أو قلة الاحتراز:","opts":["يسأل عن جريمة مقصودة","قد يسأل عن جريمة غير مقصودة","لا يسأل في جميع الحالات","يستفيد من عذر محل"],"answer":1,"reason":"تتحدد المسؤولية بحسب قواعد الخطأ غير المقصود."},{"q":"متى يكون رضاء المجني عليه سببًا للتبرير؟","opts":["إذا تعلق بحق لا يجوز التصرف فيه وصدر بعد الفعل","إذا تعلق بحق يجوز لصاحبه التصرف فيه وصدر قبل الفعل أو أثناءه","إذا صدر بعد الحكم ولو تعلق بحق غير قابل للتصرف","إذا تعلق بإحدى جرائم الدم دائمًا"],"answer":1,"reason":"يشترط تعلق الرضاء بحق قابل للتصرف وصدوره قبل الفعل أو أثناءه؛ أما الرضاء اللاحق فلا يبرر الفعل."},{"q":"الرضاء اللاحق للفعل:","opts":["يبرر الفعل بأثر رجعي","يمحو الجريمة حتمًا","لا يبرر، وقد يعد صفحًا أو سببًا لإسقاط الدعوى أو العقوبة","يحول الجريمة إلى مخالفة"],"answer":2,"reason":"أثره ـ إن وجد ـ ينصرف إلى الدعوى أو العقوبة، لا إلى مشروعية الفعل وقت ارتكابه."},{"q":"إذا كان عدم الرضاء عنصرًا في الركن المادي للجريمة، فإن وجود الرضاء:","opts":["يبرر جريمة قائمة","يمنع قيام الجريمة أصلًا","يعد عذرًا مخففًا","يمنع العقوبة فقط"],"answer":1,"reason":"لا يكتمل النموذج القانوني للجريمة عند انتفاء أحد أركانها."},{"q":"القاعدة العامة بشأن رضاء المجني عليه في جرائم الدم هي:","opts":["يبيح القتل والإيذاء","يمنع قيام المسؤولية دائمًا","لا يؤثر في وصف الجريمة أو المسؤولية، وقد يخفف العقوبة استثناءً","يحول القتل إلى دفاع شرعي"],"answer":2,"reason":"حق الإنسان في الحياة والسلامة الجسدية ليس من الحقوق التي يملك التصرف فيها بحرية مطلقة."},{"q":"القتل بدافع الشفقة هو:","opts":["امتناع الطبيب عن العلاج","قتل مريض لا يرجى شفاؤه بناءً على طلبه لتخليصه من آلامه","مساعدة شخص سليم على الانتحار","وفاة المريض بسبب خطأ طبي"],"answer":1,"reason":"يقوم على طلب المريض وقصد إنهاء آلامه بإنهاء حياته."},{"q":"حكم القتل بدافع الشفقة بحسب الدرس:","opts":["فعل مباح","جريمة تبقى معاقبًا عليها بعقوبة أخف","لا عقوبة عليه إذا رضي المريض","يعد حالة دفاع شرعي"],"answer":1,"reason":"رضاء المريض لا يبيح قتله، وإنما قد يترتب عليه تخفيف خاص."},{"q":"يشترط للاستفادة من التخفيف في القتل بدافع الشفقة:","opts":["مجرد مرض المجني عليه","إلحاح المجني عليه في طلب قتله","موافقة الطبيب وحده","موافقة الورثة"],"answer":1,"reason":"أورد الدرس الإلحاح في الطلب شرطًا لتطبيق المعاملة المخففة."},{"q":"عدم العقاب على الانتحار نفسه يرجع غالبًا إلى:","opts":["اعتباره حقًا مطلقًا","عدم جدوى العقاب وحاجة الشخص إلى العلاج","كونه دفاعًا شرعيًا","رضاء المجتمع به"],"answer":1,"reason":"السياسة الجنائية ترى أن العقاب غير مجدٍ، وأن الشخص يحتاج إلى الرعاية والعلاج."},{"q":"الحمل على الانتحار يعني:","opts":["توفير السلاح فقط","دفع الشخص أو تحريضه معنويًا على الانتحار","علاج الشخص بعد محاولته","منع الشخص من الانتحار"],"answer":1,"reason":"الحمل نشاط معنوي يؤثر في إرادة الشخص ويدفعه نحو الانتحار."},{"q":"المساعدة على الانتحار تعني:","opts":["التحريض المعنوي فقط","تسهيل الانتحار أو تقديم وسيلته","السكوت عن فكرة الانتحار دائمًا","إخفاء محاولة الانتحار بعد انتهائها"],"answer":1,"reason":"منها إعطاء الشخص السم أو السلاح أو تهيئة الوسيلة اللازمة."},{"q":"يعاقب من حمل شخصًا على الانتحار أو ساعده إذا:","opts":["فكر الشخص في الانتحار فقط","تم الانتحار أو وقع شروع نتج عنه إيذاء أو عجز","عدل الشخص عن الانتحار دون إصابة","لم يعلم الشخص بالمساعدة"],"answer":1,"reason":"يشترط تحقق النتيجة التي حددها النص: الوفاة أو الشروع المصحوب بإيذاء أو عجز."},{"q":"إذا كان المنتحر حدثًا صغيرًا أو معتوهاً:","opts":["تطبق المعاملة المخففة للمساعدة على الانتحار","تشدد المعاملة وتطبق أحكام التحريض أو التدخل في القتل","لا يعاقب المساعد","يعد رضاه سبب تبرير"],"answer":1,"reason":"إرادته غير معتبرة أو ناقصة، فتنتفي مبررات التخفيف المقررة في الحالة العادية."},{"q":"الحمل أو المساعدة على الانتحار جريمة:","opts":["غير مقصودة","قصدية","مادية بحتة لا تتطلب قصدًا","تأديبية فقط"],"answer":1,"reason":"يلزم علم الفاعل واتجاه إرادته إلى حمل الشخص على الانتحار أو مساعدته عليه."},{"q":"عقوبة الحمل أو المساعدة إذا تم الانتحار ووقعت الوفاة وفق القانون السوري الوارد في الدرس:","opts":["الحبس من ستة أشهر إلى ثلاث سنوات","الاعتقال من خمس إلى اثنتي عشرة سنة","الغرامة فقط","الاعتقال المؤبد"],"answer":1,"reason":"هذه العقوبة مرتبطة بتحقق النتيجة الأشد، وهي وفاة المنتحر."},{"q":"عقوبة الحمل أو المساعدة إذا وقع شروع نتج عنه إيذاء أو عجز دائم هي:","opts":["الحبس من ستة أشهر إلى ثلاث سنوات","الاعتقال من خمس إلى اثنتي عشرة سنة","الإعدام","لا عقوبة مطلقًا"],"answer":0,"reason":"هذه هي العقوبة المقررة في الدرس للشروع المصحوب بإيذاء أو عجز."},{"q":"المبارزة هي:","opts":["مشاجرة عفوية","مواجهة يقبل فيها الطرفان احتمال الموت أو الإصابة دفاعًا عن الشرف أو الكرامة","لعبة رياضية مقررة","دفاع شرعي متبادل"],"answer":1,"reason":"تقوم المبارزة على مواجهة مقصودة وقبول متبادل لمخاطر الإصابة أو الوفاة."},{"q":"أثر رضاء المتبارزين هو:","opts":["إباحة المبارزة","نفي المسؤولية الجزائية","عدم تبرير الفعل وبقاء المبارزة جريمة","تحويل المبارزة إلى لعبة رياضية"],"answer":2,"reason":"الرضاء لا يبيح الاعتداء على الحياة أو السلامة الجسدية، وإن خففت بعض التشريعات عقوبتها تاريخيًا."},{"q":"تتدرج عقوبة المبارزة بحسب:","opts":["مكان المبارزة فقط","عمر المتبارزين","النتيجة المترتبة عليها، كعدم الضرر أو الوفاة أو العجز الدائم","قيمة الأسلحة المستخدمة"],"answer":2,"reason":"جسامة الجزاء ترتبط بالنتيجة التي ترتبت على المبارزة."}];const root=document.getElementById('law-quiz');const $=id=>root.querySelector('#'+id);let quiz=[],answers=[],i=0;function show(id){['setup','exam','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}function shuffle(a){return [...a].sort(()=>Math.random()-.5)}$('start').onclick=()=>{quiz=shuffle(all).slice(0,+$('count').value).map(x=>{const order=shuffle([0,1,2,3]);return {...x,opts:order.map(n=>x.opts[n]),answer:order.indexOf(x.answer)}});answers=Array(quiz.length).fill(null);i=0;show('exam');render()};function render(){const x=quiz[i];$('position').textContent='السؤال '+(i+1)+' من '+quiz.length;$('answered').textContent='تمت الإجابة عن '+answers.filter(x=>x!==null).length;$('progress').style.width=((i+1)/quiz.length*100)+'%';$('question').textContent=x.q;$('choices').innerHTML='';x.opts.forEach((o,n)=>{const b=document.createElement('button');b.className='choice'+(answers[i]===n?' selected':'');b.textContent='أبجد'[n]+'. '+o;b.onclick=()=>{answers[i]=n;render()};$('choices').appendChild(b)});$('prev').disabled=i===0;$('next').textContent=i===quiz.length-1?'إنهاء الاختبار':'التالي'}$('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(answers[i]===null){alert('اختر إجابة أولًا');return}if(i<quiz.length-1){i++;render()}else finish()};function finish(){const correct=quiz.reduce((s,x,n)=>s+(answers[n]===x.answer),0),pct=Math.round(correct/quiz.length*100);$('score').textContent=correct+' / '+quiz.length+' — '+pct+'٪';$('grade').textContent=pct>=90?'ممتاز':pct>=80?'جيد جدًا':pct>=70?'جيد':pct>=60?'مقبول':'تحتاج إلى مراجعة';$('review').innerHTML=quiz.map((x,n)=>'<div class="review-item"><strong>'+(n+1)+'. '+x.q+'</strong><p class="'+(answers[n]===x.answer?'correct':'wrong')+'">إجابتك: '+x.opts[answers[n]]+'</p>'+(answers[n]===x.answer?'':'<p class="correct">الصحيح: '+x.opts[x.answer]+'</p>')+'<p class="muted">السبب: '+x.reason+'</p></div>').join('');$('review').classList.add('hidden');$('toggle-review').textContent='عرض التصحيح والأسباب';show('result')}$('toggle-review').onclick=()=>{const h=$('review').classList.toggle('hidden');$('toggle-review').textContent=h?'عرض التصحيح والأسباب':'إخفاء التصحيح'};$('retry').onclick=()=>show('setup')})();
+</script>
+<script id="codex-visualization-floating-ui-core" src="https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js"></script>
+<script id="codex-visualization-floating-ui-dom" src="https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js"></script>
+<script id="codex-visualization-lucide" async src="https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js"></script>
+<script id="codex-visualization-tooltip">/* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-call, typescript/no-unsafe-return */
+// Runs inside the visualization sandbox, not the host webview.
+(() => {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set(["top", "right", "bottom", "left"]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+
+  const getTrigger = (target) =>
+    target?.nodeType === Node.ELEMENT_NODE
+      ? target.closest("[data-tooltip]")
+      : null;
+  const containsTarget = (trigger, target) =>
+    target?.nodeType != null && trigger.contains(target);
+  const getContent = (trigger) =>
+    trigger.getAttribute("data-tooltip")?.trim() ?? "";
+  const getPlacement = (trigger) => {
+    const placement = trigger.getAttribute("data-tooltip-placement");
+    return tooltipPlacements.has(placement) ? placement : "top";
+  };
+  const getTooltip = () => {
+    if (tooltip == null) {
+      tooltip = document.createElement("div");
+      tooltip.id = tooltipId;
+      tooltip.className = "tooltip";
+      tooltip.setAttribute("role", "tooltip");
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) => {
+    const ids = new Set(
+      (trigger.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute("aria-describedby");
+    } else {
+      trigger.setAttribute("aria-describedby", [...ids].join(" "));
+    }
+  };
+  const clearOpenTimeout = () => {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) => {
+    clearOpenTimeout();
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) => {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              "--tooltip-available-width",
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              "--tooltip-available-height",
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: "fixed",
+    })
+      .then(({ x, y }) => {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = "visible";
+      })
+      .catch(() => {
+        if (activeTrigger === trigger && request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) => {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = "hidden";
+    floating.style.transform = "translate(0, 0)";
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () => {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) => {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() < skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() => {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handleLeave = (event) => {
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) => {
+    const trigger = getTrigger(event.target);
+    if (trigger?.matches(":focus-visible")) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) => {
+    const trigger = getTrigger(event.target);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const destroy = () => {
+    closeTooltip(false);
+    document.removeEventListener("pointerover", handlePointerOpen);
+    document.removeEventListener("pointerout", handleLeave);
+    document.removeEventListener("focusin", handleFocusIn);
+    document.removeEventListener("focusout", handleLeave);
+    document.removeEventListener("keydown", handleKeyDown);
+    document.removeEventListener("contextmenu", handleContextMenu);
+    tooltip = null;
+  };
+
+  document.addEventListener("pointerover", handlePointerOpen);
+  document.addEventListener("pointerout", handleLeave);
+  document.addEventListener("focusin", handleFocusIn);
+  document.addEventListener("focusout", handleLeave);
+  document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("contextmenu", handleContextMenu);
+  window.addEventListener("pagehide", destroy, { once: true });
+})();
+</script>
+<script id="codex-visualization-lucide-initialization">(() => {
+  const initialize = () => {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById("codex-visualization-lucide")
+    ?.addEventListener("load", initialize, { once: true });
+})();
+</script>
+</body>
+</html>
